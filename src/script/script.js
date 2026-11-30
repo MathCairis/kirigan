@@ -432,4 +432,130 @@ document.addEventListener('DOMContentLoaded', () => {
       contactForm.reset();
     });
   }
+  
+  // --- PÁGINA DE PARCEIROS ---
+  const partnersListEl = document.getElementById('partnersList');
+  if (partnersListEl) {
+    const partnersCatalog = [
+      {
+        name: 'Vault Of Cards',
+        address: 'Endereço da Vault Of Cards',
+        complement: '',
+        city: 'Belo Horizonte',
+        state: 'Minas Gerais',
+        phone: '(31) 0000-0000',
+        image: 'src/images/Dual Matte 2.png',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Vault+Of+Cards',
+        siteUrl: '#'
+      },
+      {
+        name: 'UG CardShop',
+        address: 'Endereço da UG CardShop',
+        complement: '',
+        city: 'Belo Horizonte',
+        state: 'Minas Gerais',
+        phone: '(31) 0000-0000',
+        image: 'src/images/Perfect fit.png',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=UG+CardShop',
+        siteUrl: '#'
+      },
+      {
+        name: 'Urza Store',
+        address: 'Endereço da Urza Store',
+        complement: '',
+        city: 'Belo Horizonte',
+        state: 'Minas Gerais',
+        phone: '(31) 0000-0000',
+        image: 'src/images/Outer Sleeve.png',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Urza+Store',
+        siteUrl: '#'
+      }
+    ];
+
+    const nameInput = document.getElementById('filterStoreName');
+    const stateSelect = document.getElementById('filterStoreState');
+    const citySelect = document.getElementById('filterStoreCity');
+
+    // Popula Estados únicos
+    const uniqueStates = [...new Set(partnersCatalog.map(p => p.state))].sort();
+    uniqueStates.forEach(st => {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = st;
+      stateSelect.appendChild(opt);
+    });
+
+    function populateCities(selectedState) {
+      const currentCity = citySelect.value;
+      citySelect.innerHTML = '<option value="">Todas</option>';
+
+      const filteredByState = selectedState
+        ? partnersCatalog.filter(p => p.state === selectedState)
+        : partnersCatalog;
+
+      const uniqueCities = [...new Set(filteredByState.map(p => p.city))].sort();
+      uniqueCities.forEach(ct => {
+        const opt = document.createElement('option');
+        opt.value = ct;
+        opt.textContent = ct;
+        citySelect.appendChild(opt);
+      });
+
+      if (uniqueCities.includes(currentCity)) {
+        citySelect.value = currentCity;
+      }
+    }
+
+    function renderPartners() {
+      const searchName = nameInput.value.trim().toLowerCase();
+      const selectedState = stateSelect.value;
+      const selectedCity = citySelect.value;
+
+      const filtered = partnersCatalog.filter(partner => {
+        const matchesName = partner.name.toLowerCase().includes(searchName);
+        const matchesState = !selectedState || partner.state === selectedState;
+        const matchesCity = !selectedCity || partner.city === selectedCity;
+        return matchesName && matchesState && matchesCity;
+      });
+
+      partnersListEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        partnersListEl.innerHTML = '<p class="partners-empty-msg">Nenhuma loja parceira encontrada com os filtros selecionados.</p>';
+        return;
+      }
+
+      filtered.forEach(partner => {
+        const card = document.createElement('article');
+        card.className = 'partner-card';
+        card.innerHTML = `
+          <div class="partner-card-img">
+            <img src="${partner.image}" alt="${partner.name}">
+          </div>
+          <div class="partner-card-info">
+            <h3>${partner.name}</h3>
+            <p>${partner.address}</p>
+            ${partner.complement ? `<p>${partner.complement}</p>` : ''}
+            <p>${partner.city} - ${partner.state}</p>
+            <p>${partner.phone}</p>
+          </div>
+          <div class="partner-card-actions">
+            <a href="${partner.mapsUrl}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Como Chegar</a>
+            <a href="${partner.siteUrl}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Site</a>
+          </div>
+        `;
+        partnersListEl.appendChild(card);
+      });
+    }
+
+    populateCities('');
+    renderPartners();
+
+    nameInput.addEventListener('input', renderPartners);
+    stateSelect.addEventListener('change', () => {
+      populateCities(stateSelect.value);
+      renderPartners();
+    });
+    citySelect.addEventListener('change', renderPartners);
+  }
 });
