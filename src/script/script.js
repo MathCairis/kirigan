@@ -444,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         city: 'Belo Horizonte',
         state: 'Minas Gerais',
         phone: '(31) 0000-0000',
-        image: 'src/images/Dual Matte 2.png',
+        image: 'src/images/Logo Vault.jpg',
         mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Vault+Of+Cards',
         siteUrl: '#'
       },
@@ -455,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         city: 'Belo Horizonte',
         state: 'Minas Gerais',
         phone: '(31) 0000-0000',
-        image: 'src/images/Perfect fit.png',
+        image: 'src/images/Logo UG.png',
         mapsUrl: 'https://www.google.com/maps/search/?api=1&query=UG+CardShop',
         siteUrl: '#'
       },
@@ -466,7 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         city: 'Belo Horizonte',
         state: 'Minas Gerais',
         phone: '(31) 0000-0000',
-        image: 'src/images/Outer Sleeve.png',
+        image: 'src/images/Logo Urza.jpg',
         mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Urza+Store',
         siteUrl: '#'
       }
