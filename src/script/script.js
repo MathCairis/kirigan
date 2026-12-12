@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mainThumb: 'src/images/Dual Matte/Leque de cores.png',
         images: [
           'src/images/Dual Matte/Leque de cores.png',
-          'src/images/Dual Matte/Dual Matte.png',
+          { type: 'video', src: 'videos/Vídeo Dual Matte.mov' },
           'src/images/Dual Matte/Camadas.jpg',
           'src/images/Dual Matte/Eitqueta Kirigan Shiro White FP.jpg',
           'src/images/Dual Matte/Sleeve Kirigan Matsu Kage Black FP.jpg',
@@ -152,14 +152,14 @@ document.addEventListener('DOMContentLoaded', () => {
           'src/images/Dual Matte/Sleeve Kirigan Matsu Katana Silver FP.jpg'
         ],
         colors: [
-          { name: 'Shiro White', hex: '#e5e5e5', imgIndex: 4 },
-          { name: 'Kage Black', hex: '#1c1c1c', imgIndex: 5 },
-          { name: 'Matsu Akai Red', hex: '#8b1e24', imgIndex: 6 },
-          { name: 'Yami Purple', hex: '#6a2c91', imgIndex: 7 },
-          { name: 'Matsu Green', hex: '#147a55', imgIndex: 8 },
-          { name: 'Sora Blue', hex: '#00b4d8', imgIndex: 9 },
-          { name: 'Shogun Gold', hex: '#c9a227', imgIndex: 10 },
-          { name: 'Katana Silver', hex: '#b0b0b0', imgIndex: 11 }
+          { name: 'Shiro White', hex: '#e5e5e5', imgIndex: 3 },
+          { name: 'Kage Black', hex: '#1c1c1c', imgIndex: 4 },
+          { name: 'Matsu Akai Red', hex: '#8b1e24', imgIndex: 5 },
+          { name: 'Yami Purple', hex: '#6a2c91', imgIndex: 6 },
+          { name: 'Matsu Green', hex: '#147a55', imgIndex: 7 },
+          { name: 'Sora Blue', hex: '#00b4d8', imgIndex: 8 },
+          { name: 'Shogun Gold', hex: '#c9a227', imgIndex: 9 },
+          { name: 'Katana Silver', hex: '#b0b0b0', imgIndex: 10 }
         ],
         descriptionHTML: `
           <h3>PROTEÇÃO FORJADA PARA GRANDES BATALHAS</h3>
@@ -286,13 +286,40 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('nextProductBtn').href = `produtos.html?produto=${nextKey}`;
 
     let currentImgIndex = 0;
-    const mainImgEl = document.getElementById('productMainImg');
+    const mainStageEl = document.querySelector('.product-main-stage');
     const thumbsRowEl = document.getElementById('productThumbsRow');
+
+    function isVideoItem(item) {
+      return typeof item === 'object' && item !== null && item.type === 'video';
+    }
+
+    function getMediaSrc(item) {
+      return isVideoItem(item) ? item.src : item;
+    }
 
     function updateGalleryImage(index) {
       currentImgIndex = (index + currentProduct.images.length) % currentProduct.images.length;
-      mainImgEl.src = currentProduct.images[currentImgIndex];
-      
+      const currentItem = currentProduct.images[currentImgIndex];
+
+      mainStageEl.querySelectorAll('img, video').forEach(el => el.remove());
+
+      if (isVideoItem(currentItem)) {
+        const videoEl = document.createElement('video');
+        videoEl.src = currentItem.src;
+        videoEl.controls = true;
+        videoEl.autoplay = true;
+        videoEl.muted = true;
+        videoEl.loop = true;
+        videoEl.playsInline = true;
+        mainStageEl.appendChild(videoEl);
+      } else {
+        const imgEl = document.createElement('img');
+        imgEl.id = 'productMainImg';
+        imgEl.src = currentItem;
+        imgEl.alt = currentProduct.shortTitle;
+        mainStageEl.appendChild(imgEl);
+      }
+
       document.querySelectorAll('.product-thumb-item').forEach((el, idx) => {
         el.classList.toggle('active', idx === currentImgIndex);
       });
@@ -313,10 +340,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     thumbsRowEl.innerHTML = '';
-    currentProduct.images.forEach((imgSrc, idx) => {
+    currentProduct.images.forEach((item, idx) => {
       const thumbDiv = document.createElement('div');
       thumbDiv.className = `product-thumb-item ${idx === 0 ? 'active' : ''}`;
-      thumbDiv.innerHTML = `<img src="${imgSrc}" alt="Miniatura ${idx + 1}">`;
+
+      if (isVideoItem(item)) {
+        thumbDiv.innerHTML = `<video src="${getMediaSrc(item)}" muted playsinline preload="metadata"></video>`;
+      } else {
+        thumbDiv.innerHTML = `<img src="${getMediaSrc(item)}" alt="Miniatura ${idx + 1}">`;
+      }
+
       thumbDiv.addEventListener('click', () => updateGalleryImage(idx));
       thumbsRowEl.appendChild(thumbDiv);
     });
@@ -432,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
       contactForm.reset();
     });
   }
-  
+
   // --- PÁGINA DE PARCEIROS ---
   const partnersListEl = document.getElementById('partnersList');
   if (partnersListEl) {
