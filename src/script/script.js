@@ -1,20 +1,50 @@
+function normalizeAssetPath(url) {
+  if (!url) return '';
+  try {
+    return decodeURI(new URL(url, window.location.href).pathname);
+  } catch {
+    return decodeURI(url);
+  }
+}
+
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
 function changeImage(src) {
   const mainImage = document.getElementById('mainDisplayImage');
   if (mainImage) {
     mainImage.src = src;
   }
 
-  const thumbs = document.querySelectorAll('.thumb');
-  thumbs.forEach(thumb => {
-    if (thumb.src === src) {
-      thumb.classList.add('active');
-    } else {
-      thumb.classList.remove('active');
-    }
+  const targetPath = normalizeAssetPath(src);
+  const thumbs = document.querySelectorAll('.thumbs-grid .thumb');
+
+  thumbs.forEach((thumb) => {
+    const rawAttr = thumb.getAttribute('data-image-src') || thumb.getAttribute('src') || '';
+    const isSame =
+      rawAttr === src ||
+      thumb.src === src ||
+      normalizeAssetPath(rawAttr) === targetPath;
+
+    thumb.classList.toggle('active', isSame);
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // --- GALERIA HOME (MINIATURAS) ---
+  const homeThumbs = document.querySelectorAll('.thumbs-grid .thumb');
+  homeThumbs.forEach((thumb) => {
+    thumb.addEventListener('click', () => {
+      const targetSrc = thumb.getAttribute('data-image-src') || thumb.getAttribute('src');
+      if (targetSrc) {
+        changeImage(targetSrc);
+      }
+    });
+  });
+
   // --- MENU LATERAL ---
   const menuToggle = document.getElementById('menuToggle');
   const menuClose = document.getElementById('menuClose');
@@ -22,14 +52,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const sideMenuOverlay = document.getElementById('sideMenuOverlay');
 
   function openMenu() {
+    if (!sideMenu || !sideMenuOverlay) return;
     sideMenu.classList.add('active');
     sideMenuOverlay.classList.add('active');
+    sideMenu.setAttribute('aria-hidden', 'false');
+    sideMenuOverlay.setAttribute('aria-hidden', 'false');
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   }
 
   function closeMenu() {
+    if (!sideMenu || !sideMenuOverlay) return;
     sideMenu.classList.remove('active');
     sideMenuOverlay.classList.remove('active');
+    sideMenu.setAttribute('aria-hidden', 'true');
+    sideMenuOverlay.setAttribute('aria-hidden', 'true');
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
 
@@ -37,14 +75,21 @@ document.addEventListener('DOMContentLoaded', () => {
   if (menuClose) menuClose.addEventListener('click', closeMenu);
   if (sideMenuOverlay) sideMenuOverlay.addEventListener('click', closeMenu);
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sideMenu && sideMenu.classList.contains('active')) {
+      closeMenu();
+    }
+  });
+
   // --- SUB-MENU (SOBRE / PRODUTOS) ---
   const submenuToggles = document.querySelectorAll('.submenu-toggle');
-  submenuToggles.forEach(toggle => {
+  submenuToggles.forEach((toggle) => {
     toggle.addEventListener('click', (e) => {
       e.preventDefault();
       const parentLi = toggle.closest('.has-submenu');
       if (parentLi) {
-        parentLi.classList.toggle('open');
+        const isOpen = parentLi.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', String(isOpen));
       }
     });
   });
@@ -92,11 +137,15 @@ document.addEventListener('DOMContentLoaded', () => {
     registerForm.addEventListener('submit', (e) => {
       e.preventDefault();
 
-      const razaoSocial = document.getElementById('razaoSocial').value.trim();
-      const cnpj = cnpjInput.value.replace(/\D/g, '');
-      const email = document.getElementById('email').value.trim();
-      const responsavel = document.getElementById('responsavel').value.trim();
-      const telefone = telefoneInput.value.replace(/\D/g, '');
+      const razaoSocialEl = document.getElementById('razaoSocial');
+      const emailEl = document.getElementById('email');
+      const responsavelEl = document.getElementById('responsavel');
+
+      const razaoSocial = razaoSocialEl ? razaoSocialEl.value.trim() : '';
+      const cnpj = cnpjInput ? cnpjInput.value.replace(/\D/g, '') : '';
+      const email = emailEl ? emailEl.value.trim() : '';
+      const responsavel = responsavelEl ? responsavelEl.value.trim() : '';
+      const telefone = telefoneInput ? telefoneInput.value.replace(/\D/g, '') : '';
 
       if (razaoSocial.length <= 3) {
         alert('A Razão Social deve ter mais de 3 caracteres.');
@@ -267,12 +316,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const productKeys = ['dual-matte', 'perfect-fit', 'outer-sleeves'];
     const urlParams = new URLSearchParams(window.location.search);
     const requestedKey = urlParams.get('produto');
-    const currentKey = productsCatalog[requestedKey] ? requestedKey : 'dual-matte';
+    const currentKey = Object.prototype.hasOwnProperty.call(productsCatalog, requestedKey)
+      ? requestedKey
+      : 'dual-matte';
     const currentProduct = productsCatalog[currentKey];
 
     document.title = `KIRIGAN - ${currentProduct.shortTitle}`;
     productTitleEl.textContent = currentProduct.title;
-    document.getElementById('productDescriptionContent').innerHTML = currentProduct.descriptionHTML;
+
+    const descContentEl = document.getElementById('productDescriptionContent');
+    if (descContentEl) {
+      descContentEl.innerHTML = currentProduct.descriptionHTML;
+    }
 
     const quoteBtn = document.getElementById('quoteBtn');
     if (quoteBtn) {
@@ -282,12 +337,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentIndex = productKeys.indexOf(currentKey);
     const prevKey = productKeys[(currentIndex - 1 + productKeys.length) % productKeys.length];
     const nextKey = productKeys[(currentIndex + 1) % productKeys.length];
-    document.getElementById('prevProductBtn').href = `produtos.html?produto=${prevKey}`;
-    document.getElementById('nextProductBtn').href = `produtos.html?produto=${nextKey}`;
+
+    const prevProductBtn = document.getElementById('prevProductBtn');
+    const nextProductBtn = document.getElementById('nextProductBtn');
+    if (prevProductBtn) prevProductBtn.href = `produtos.html?produto=${prevKey}`;
+    if (nextProductBtn) nextProductBtn.href = `produtos.html?produto=${nextKey}`;
 
     let currentImgIndex = 0;
     const mainStageEl = document.querySelector('.product-main-stage');
     const thumbsRowEl = document.getElementById('productThumbsRow');
+    const selectedColorNameEl = document.getElementById('selectedColorName');
 
     function isVideoItem(item) {
       return typeof item === 'object' && item !== null && item.type === 'video';
@@ -298,10 +357,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateGalleryImage(index) {
+      if (!mainStageEl) return;
       currentImgIndex = (index + currentProduct.images.length) % currentProduct.images.length;
       const currentItem = currentProduct.images[currentImgIndex];
 
-      mainStageEl.querySelectorAll('img, video').forEach(el => el.remove());
+      mainStageEl.querySelectorAll('img, video').forEach((el) => el.remove());
 
       if (isVideoItem(currentItem)) {
         const videoEl = document.createElement('video');
@@ -325,12 +385,12 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (currentProduct.colors && currentProduct.colors.length > 0) {
-        const matchedColor = currentProduct.colors.find(c => c.imgIndex === currentImgIndex);
+        const matchedColor = currentProduct.colors.find((c) => c.imgIndex === currentImgIndex);
         if (matchedColor) {
-          document.querySelectorAll('.color-swatch').forEach(s => {
+          document.querySelectorAll('.color-swatch').forEach((s) => {
             if (s.title === matchedColor.name) {
               s.classList.add('active');
-              document.getElementById('selectedColorName').textContent = matchedColor.name;
+              if (selectedColorNameEl) selectedColorNameEl.textContent = matchedColor.name;
             } else {
               s.classList.remove('active');
             }
@@ -339,80 +399,92 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    thumbsRowEl.innerHTML = '';
-    currentProduct.images.forEach((item, idx) => {
-      const thumbDiv = document.createElement('div');
-      thumbDiv.className = `product-thumb-item ${idx === 0 ? 'active' : ''}`;
+    if (thumbsRowEl) {
+      thumbsRowEl.innerHTML = '';
+      currentProduct.images.forEach((item, idx) => {
+        const thumbDiv = document.createElement('div');
+        thumbDiv.className = `product-thumb-item ${idx === 0 ? 'active' : ''}`;
 
-      if (isVideoItem(item)) {
-        thumbDiv.innerHTML = `<video src="${getMediaSrc(item)}" muted playsinline preload="metadata"></video>`;
-      } else {
-        thumbDiv.innerHTML = `<img src="${getMediaSrc(item)}" alt="Miniatura ${idx + 1}">`;
-      }
+        if (isVideoItem(item)) {
+          thumbDiv.innerHTML = `<video src="${escapeHTML(getMediaSrc(item))}" muted playsinline preload="metadata"></video>`;
+        } else {
+          thumbDiv.innerHTML = `<img src="${escapeHTML(getMediaSrc(item))}" alt="Miniatura ${idx + 1}">`;
+        }
 
-      thumbDiv.addEventListener('click', () => updateGalleryImage(idx));
-      thumbsRowEl.appendChild(thumbDiv);
-    });
+        thumbDiv.addEventListener('click', () => updateGalleryImage(idx));
+        thumbsRowEl.appendChild(thumbDiv);
+      });
+    }
     updateGalleryImage(0);
 
-    document.getElementById('galleryPrevBtn').addEventListener('click', () => updateGalleryImage(currentImgIndex - 1));
-    document.getElementById('galleryNextBtn').addEventListener('click', () => updateGalleryImage(currentImgIndex + 1));
+    const galleryPrevBtn = document.getElementById('galleryPrevBtn');
+    const galleryNextBtn = document.getElementById('galleryNextBtn');
+    if (galleryPrevBtn) {
+      galleryPrevBtn.addEventListener('click', () => updateGalleryImage(currentImgIndex - 1));
+    }
+    if (galleryNextBtn) {
+      galleryNextBtn.addEventListener('click', () => updateGalleryImage(currentImgIndex + 1));
+    }
 
     const colorGroupEl = document.getElementById('colorSelectorGroup');
     const colorSwatchesEl = document.getElementById('colorSwatches');
-    const selectedColorNameEl = document.getElementById('selectedColorName');
 
-    if (currentProduct.colors && currentProduct.colors.length > 0) {
-      colorGroupEl.style.display = 'block';
-      colorSwatchesEl.innerHTML = '';
-      currentProduct.colors.forEach((color, idx) => {
-        const swatch = document.createElement('button');
-        swatch.type = 'button';
-        swatch.className = `color-swatch ${idx === 0 ? 'active' : ''}`;
-        swatch.style.backgroundColor = color.hex;
-        swatch.title = color.name;
-        swatch.setAttribute('aria-label', color.name);
+    if (colorGroupEl && colorSwatchesEl) {
+      if (currentProduct.colors && currentProduct.colors.length > 0) {
+        colorGroupEl.style.display = 'block';
+        colorSwatchesEl.innerHTML = '';
+        currentProduct.colors.forEach((color, idx) => {
+          const swatch = document.createElement('button');
+          swatch.type = 'button';
+          swatch.className = `color-swatch ${idx === 0 ? 'active' : ''}`;
+          swatch.style.backgroundColor = color.hex;
+          swatch.title = color.name;
+          swatch.setAttribute('aria-label', color.name);
 
-        swatch.addEventListener('click', () => {
-          document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
-          swatch.classList.add('active');
-          selectedColorNameEl.textContent = color.name;
-          if (typeof color.imgIndex === 'number') {
-            updateGalleryImage(color.imgIndex);
-          }
+          swatch.addEventListener('click', () => {
+            document.querySelectorAll('.color-swatch').forEach((s) => s.classList.remove('active'));
+            swatch.classList.add('active');
+            if (selectedColorNameEl) selectedColorNameEl.textContent = color.name;
+            if (typeof color.imgIndex === 'number') {
+              updateGalleryImage(color.imgIndex);
+            }
+          });
+          colorSwatchesEl.appendChild(swatch);
         });
-        colorSwatchesEl.appendChild(swatch);
-      });
-    } else {
-      colorGroupEl.style.display = 'none';
+      } else {
+        colorGroupEl.style.display = 'none';
+      }
     }
 
     // Mostrar mais / Mostrar menos da Descrição
-    const descContentEl = document.getElementById('productDescriptionContent');
     const toggleDescBtn = document.getElementById('toggleDescriptionBtn');
-    toggleDescBtn.addEventListener('click', () => {
-      const isCollapsed = descContentEl.classList.toggle('collapsed');
-      toggleDescBtn.textContent = isCollapsed ? 'Mostrar mais' : 'Mostrar menos';
-    });
+    if (descContentEl && toggleDescBtn) {
+      toggleDescBtn.addEventListener('click', () => {
+        const isCollapsed = descContentEl.classList.toggle('collapsed');
+        toggleDescBtn.textContent = isCollapsed ? 'Mostrar mais' : 'Mostrar menos';
+      });
+    }
 
     // Produtos Relacionados (sem preços)
     const relatedGridEl = document.getElementById('relatedProductsGrid');
-    relatedGridEl.innerHTML = '';
-    productKeys
-      .filter(key => key !== currentKey)
-      .forEach(key => {
-        const item = productsCatalog[key];
-        const cardLink = document.createElement('a');
-        cardLink.href = `produtos.html?produto=${item.id}`;
-        cardLink.className = 'related-card';
-        cardLink.innerHTML = `
-          <div class="related-card-img">
-            <img src="${item.mainThumb}" alt="${item.shortTitle}">
-          </div>
-          <h4>${item.shortTitle}</h4>
-        `;
-        relatedGridEl.appendChild(cardLink);
-      });
+    if (relatedGridEl) {
+      relatedGridEl.innerHTML = '';
+      productKeys
+        .filter((key) => key !== currentKey)
+        .forEach((key) => {
+          const item = productsCatalog[key];
+          const cardLink = document.createElement('a');
+          cardLink.href = `produtos.html?produto=${encodeURIComponent(item.id)}`;
+          cardLink.className = 'related-card';
+          cardLink.innerHTML = `
+            <div class="related-card-img">
+              <img src="${escapeHTML(item.mainThumb)}" alt="${escapeHTML(item.shortTitle)}">
+            </div>
+            <h4>${escapeHTML(item.shortTitle)}</h4>
+          `;
+          relatedGridEl.appendChild(cardLink);
+        });
+    }
   }
 
   // --- PÁGINA DE CONTATO (DÚVIDAS DA EMPRESA) ---
@@ -423,10 +495,14 @@ document.addEventListener('DOMContentLoaded', () => {
     contactForm.addEventListener('submit', (e) => {
       e.preventDefault();
 
-      const nome = document.getElementById('nome').value.trim();
+      const nomeEl = document.getElementById('nome');
+      const emailEl = document.getElementById('email');
+      const responsavelEl = document.getElementById('responsavel');
+
+      const nome = nomeEl ? nomeEl.value.trim() : '';
       const cnpjDigits = cnpjInput ? cnpjInput.value.replace(/\D/g, '') : '';
-      const email = document.getElementById('email').value.trim();
-      const responsavel = document.getElementById('responsavel').value.trim();
+      const email = emailEl ? emailEl.value.trim() : '';
+      const responsavel = responsavelEl ? responsavelEl.value.trim() : '';
       const telefoneDigits = telefoneInput ? telefoneInput.value.replace(/\D/g, '') : '';
       const duvidas = duvidasInput ? duvidasInput.value.trim() : '';
 
@@ -509,25 +585,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const stateSelect = document.getElementById('filterStoreState');
     const citySelect = document.getElementById('filterStoreCity');
 
-    // Popula Estados únicos
-    const uniqueStates = [...new Set(partnersCatalog.map(p => p.state))].sort();
-    uniqueStates.forEach(st => {
-      const opt = document.createElement('option');
-      opt.value = st;
-      opt.textContent = st;
-      stateSelect.appendChild(opt);
-    });
+    if (stateSelect) {
+      const uniqueStates = [...new Set(partnersCatalog.map((p) => p.state))].sort();
+      uniqueStates.forEach((st) => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        stateSelect.appendChild(opt);
+      });
+    }
 
     function populateCities(selectedState) {
+      if (!citySelect) return;
       const currentCity = citySelect.value;
       citySelect.innerHTML = '<option value="">Todas</option>';
 
       const filteredByState = selectedState
-        ? partnersCatalog.filter(p => p.state === selectedState)
+        ? partnersCatalog.filter((p) => p.state === selectedState)
         : partnersCatalog;
 
-      const uniqueCities = [...new Set(filteredByState.map(p => p.city))].sort();
-      uniqueCities.forEach(ct => {
+      const uniqueCities = [...new Set(filteredByState.map((p) => p.city))].sort();
+      uniqueCities.forEach((ct) => {
         const opt = document.createElement('option');
         opt.value = ct;
         opt.textContent = ct;
@@ -540,11 +618,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderPartners() {
-      const searchName = nameInput.value.trim().toLowerCase();
-      const selectedState = stateSelect.value;
-      const selectedCity = citySelect.value;
+      const searchName = nameInput ? nameInput.value.trim().toLowerCase() : '';
+      const selectedState = stateSelect ? stateSelect.value : '';
+      const selectedCity = citySelect ? citySelect.value : '';
 
-      const filtered = partnersCatalog.filter(partner => {
+      const filtered = partnersCatalog.filter((partner) => {
         const matchesName = partner.name.toLowerCase().includes(searchName);
         const matchesState = !selectedState || partner.state === selectedState;
         const matchesCity = !selectedCity || partner.city === selectedCity;
@@ -554,27 +632,28 @@ document.addEventListener('DOMContentLoaded', () => {
       partnersListEl.innerHTML = '';
 
       if (filtered.length === 0) {
-        partnersListEl.innerHTML = '<p class="partners-empty-msg">Nenhuma loja parceira encontrada com os filtros selecionados.</p>';
+        partnersListEl.innerHTML =
+          '<p class="partners-empty-msg">Nenhuma loja parceira encontrada com os filtros selecionados.</p>';
         return;
       }
 
-      filtered.forEach(partner => {
+      filtered.forEach((partner) => {
         const card = document.createElement('article');
         card.className = 'partner-card';
         card.innerHTML = `
           <div class="partner-card-img">
-            <img src="${partner.image}" alt="${partner.name}">
+            <img src="${escapeHTML(partner.image)}" alt="${escapeHTML(partner.name)}">
           </div>
           <div class="partner-card-info">
-            <h3>${partner.name}</h3>
-            <p>${partner.address}</p>
-            ${partner.complement ? `<p>${partner.complement}</p>` : ''}
-            <p>${partner.city} - ${partner.state}</p>
-            <p>${partner.phone}</p>
+            <h3>${escapeHTML(partner.name)}</h3>
+            <p>${escapeHTML(partner.address)}</p>
+            ${partner.complement ? `<p>${escapeHTML(partner.complement)}</p>` : ''}
+            <p>${escapeHTML(partner.city)} - ${escapeHTML(partner.state)}</p>
+            <p>${escapeHTML(partner.phone)}</p>
           </div>
           <div class="partner-card-actions">
-            <a href="${partner.mapsUrl}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Como Chegar</a>
-            <a href="${partner.siteUrl}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Site</a>
+            <a href="${escapeHTML(partner.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Como Chegar</a>
+            <a href="${escapeHTML(partner.siteUrl)}" target="_blank" rel="noopener noreferrer" class="partner-action-btn">Site</a>
           </div>
         `;
         partnersListEl.appendChild(card);
@@ -584,11 +663,13 @@ document.addEventListener('DOMContentLoaded', () => {
     populateCities('');
     renderPartners();
 
-    nameInput.addEventListener('input', renderPartners);
-    stateSelect.addEventListener('change', () => {
-      populateCities(stateSelect.value);
-      renderPartners();
-    });
-    citySelect.addEventListener('change', renderPartners);
+    if (nameInput) nameInput.addEventListener('input', renderPartners);
+    if (stateSelect) {
+      stateSelect.addEventListener('change', () => {
+        populateCities(stateSelect.value);
+        renderPartners();
+      });
+    }
+    if (citySelect) citySelect.addEventListener('change', renderPartners);
   }
 });
