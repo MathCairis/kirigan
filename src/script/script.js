@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         colors: [
           { name: 'Shiro White', hex: '#e5e5e5', imgIndex: 3 },
           { name: 'Kage Black', hex: '#1c1c1c', imgIndex: 4 },
-          { name: 'Matsu Akai Red', hex: '#8b1e24', imgIndex: 5 },
+          { name: 'Akai Red', hex: '#8b1e24', imgIndex: 5 },
           { name: 'Yami Purple', hex: '#6a2c91', imgIndex: 6 },
           { name: 'Matsu Green', hex: '#147a55', imgIndex: 7 },
           { name: 'Sora Blue', hex: '#00b4d8', imgIndex: 8 },
